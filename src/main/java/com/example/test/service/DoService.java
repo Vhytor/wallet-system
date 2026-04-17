@@ -127,31 +127,57 @@ public class DoService implements ServiceCall{
             return ApiResponse.error("Source and destination accounts cannot be the same");
         }
 
-        // --- Resolve accounts ---
-        Account fromAccount = accountRepo.findByAccountNumber(request.getFromAccount())
-                .orElse(null);
-        if (fromAccount == null) {
-            return ApiResponse.error("Source account not found: " + request.getFromAccount());
+//        // --- Resolve accounts ---
+//        Account fromAccount = accountRepo.findByAccountNumber(request.getFromAccount())
+//                .orElse(null);
+//        if (fromAccount == null) {
+//            return ApiResponse.error("Source account not found: " + request.getFromAccount());
+//        }
+//
+//        Account toAccount = accountRepo.findByAccountNumber(request.getToAccount())
+//                .orElse(null);
+//        if (toAccount == null) {
+//            return ApiResponse.error("Destination account not found: " + request.getToAccount());
+//        }
+
+        // --- Resolve & LOCK accounts (consistent ordering prevents deadlock) ---
+        String first  = request.getFromAccount().compareTo(request.getToAccount()) < 0
+                ? request.getFromAccount() : request.getToAccount();
+        String second = request.getFromAccount().compareTo(request.getToAccount()) < 0
+                ? request.getToAccount() : request.getFromAccount();
+
+        Account firstAccount = accountRepo.findByAccountNumberWithLock(first).orElse(null);
+        Account secondAccount = accountRepo.findByAccountNumberWithLock(second).orElse(null);
+
+        if (firstAccount == null || secondAccount == null) {
+            return ApiResponse.error("One or both accounts not found");
         }
 
-        Account toAccount = accountRepo.findByAccountNumber(request.getToAccount())
-                .orElse(null);
-        if (toAccount == null) {
-            return ApiResponse.error("Destination account not found: " + request.getToAccount());
-        }
+        // Map back to from/to after locking
+        Account fromAccount = request.getFromAccount().equals(firstAccount.getAccountNumber())
+                ? firstAccount : secondAccount;
+        Account toAccount = request.getToAccount().equals(firstAccount.getAccountNumber())
+                ? firstAccount : secondAccount;
 
-        // --- Resolve wallets ---
-        WalletBalance fromWallet = walletBalanceRepo.findByAccount(fromAccount)
-                .orElse(null);
-        if (fromWallet == null) {
-            return ApiResponse.error("Source wallet not found");
-        }
+        // --- Resolve & LOCK wallets ---
+        WalletBalance fromWallet = walletBalanceRepo.findByAccountWithLock(fromAccount).orElse(null);
+        WalletBalance toWallet   = walletBalanceRepo.findByAccountWithLock(toAccount).orElse(null);
 
-        WalletBalance toWallet = walletBalanceRepo.findByAccount(toAccount)
-                .orElse(null);
-        if (toWallet == null) {
-            return ApiResponse.error("Destination wallet not found");
-        }
+        if (fromWallet == null) return ApiResponse.error("Source wallet not found");
+        if (toWallet == null)   return ApiResponse.error("Destination wallet not found");
+
+//        // --- Resolve wallets ---
+//        WalletBalance fromWallet = walletBalanceRepo.findByAccount(fromAccount)
+//                .orElse(null);
+//        if (fromWallet == null) {
+//            return ApiResponse.error("Source wallet not found");
+//        }
+//
+//        WalletBalance toWallet = walletBalanceRepo.findByAccount(toAccount)
+//                .orElse(null);
+//        if (toWallet == null) {
+//            return ApiResponse.error("Destination wallet not found");
+//        }
 
         // --- Sufficient balance check ---
         if (fromWallet.getBalance().compareTo(request.getAmount()) < 0) {

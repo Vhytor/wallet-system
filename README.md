@@ -274,12 +274,12 @@ The in-memory H2 database console is available at:
 http://localhost:9090/h2-console
 ```
 
-| Field | Value |
-|---|---|
-| Driver Class | `org.h2.Driver` |
+| Field | Value                                                         |
+|---|---------------------------------------------------------------|
+| Driver Class | `org.h2.Driver`                                               |
 | JDBC URL | `jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE` |
-| User Name | `sa` |
-| Password | *(leave blank)* |
+| User Name | `sa`                                                          |
+| Password | `password`                                                    |
 
 **Tables:**
 - `USERS` — registered users
@@ -316,3 +316,6 @@ Every transfer produces two `Transaction` records (one DEBIT, one CREDIT) that s
 
 ### Generic `ApiResponse<T>` Wrapper
 All endpoints return a consistent `{ success, message, data }` envelope, making the API predictable and easy to consume from any client.
+
+### Swagger Doc for Apis
+http://localhost:9090/swagger-ui/index.html#/

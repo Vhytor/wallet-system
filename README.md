@@ -319,3 +319,6 @@ All endpoints return a consistent `{ success, message, data }` envelope, making 
 
 ### Swagger Doc for Apis
 http://localhost:9090/swagger-ui/index.html#/
+
+### Application Test
+Using MockitoTest to write test scenerios for few implementations
